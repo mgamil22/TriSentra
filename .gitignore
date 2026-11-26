@@ -1,0 +1,16 @@
+# Python caches and test output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local configuration and Flask instance data
+.env
+.env.*
+!.env.example
+instance/
