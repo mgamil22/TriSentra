@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block assets %}
+<link rel="stylesheet" href="{{ url_for('login_monitor.static', filename='monitor.css') }}">
+<script defer src="{{ url_for('login_monitor.static', filename='monitor.js') }}"></script>
+{% endblock %}

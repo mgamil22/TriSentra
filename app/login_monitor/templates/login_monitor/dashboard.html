@@ -1,0 +1,114 @@
+{% extends "login_monitor/layout.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Login Monitor · TriSentra{% endblock %}
+{% block page_title %}
+<h1>Login Monitor</h1>
+<p class="muted">Monitor and analyze synthetic sign-in activity.</p>
+{% endblock %}
+{% block controls %}
+<form class="controls" method="get">
+  <input type="hidden" name="outcome" value="{{ outcome }}">
+  <label class="sr-only" for="period">Time range</label>
+  <select id="period" name="period">
+    <option value="24h"{% if period == '24h' %} selected{% endif %}>Last 24 hours</option>
+    <option value="7d"{% if period == '7d' %} selected{% endif %}>Last 7 days</option>
+  </select>
+  <button>{{ icon('refresh') }} Refresh</button>
+</form>
+{% endblock %}
+{% block content %}
+<div id="overview" class="stats" aria-label="Sign-in statistics">
+  {% for title, value, style, glyph in [('Total attempts', successful + failed, 'total', 'lock'), ('Successful logins', successful, 'success', 'check'), ('Failed logins', failed, 'failed', 'x')] %}
+  <section class="panel stat {{ style }}">
+    {{ icon(glyph) }}
+    <div><h2>{{ title }}</h2><p>{{ value }}</p></div>
+  </section>
+  {% endfor %}
+</div>
+<div class="overview">
+  <section class="panel chart-panel">
+    <div class="section-heading">
+      <h2>{{ icon('activity') }} Login activity <span class="chart-period">({{ 'last 7 days' if period == '7d' else 'last 24 hours' }})</span></h2>
+      <div class="legend" hidden><span>Successful logins</span><span>Failed logins</span></div>
+    </div>
+    <div class="plot" hidden>
+      <canvas id="activity" tabindex="0" aria-label="Login activity chart. Use left and right arrow keys to inspect each period."></canvas>
+      <output class="chart-tooltip" id="chart-detail" hidden></output>
+    </div>
+    <details id="activity-data" open>
+      <summary>Activity data <span class="muted">· {{ config.DISPLAY_ZONE }}</span></summary>
+      <div class="table-scroller" tabindex="0" role="region" aria-label="Activity data">
+        <table>
+          <thead><tr><th scope="col">Period start</th><th scope="col">Successful</th><th scope="col">Failed</th></tr></thead>
+          <tbody>
+            {% for row in chart %}
+            <tr><td>{{ row.time | display_time }}</td><td>{{ row.successful }}</td><td>{{ row.failed }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  <section class="panel alert-panel">
+    <h2>{{ icon('warning') }} Failure alerts</h2>
+    {% if alerts %}
+    <ul class="alert-list">
+      {% for alert in alerts %}
+      <li>
+        {{ icon('warning') }}
+        <div><strong>{{ alert.alias }}</strong><p>{{ alert.failure_count }} failed attempts in 10 minutes</p></div>
+        <time datetime="{{ alert.occurred_at.isoformat() }}">{{ alert.occurred_at | display_time }}</time>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">No repeat-failure alerts in this time range.</p>{% endif %}
+  </section>
+</div>
+<section class="panel history">
+  <div class="section-heading">
+    <h2>{{ icon('list') }} Recent login history</h2>
+    <form class="controls" method="get">
+      <input type="hidden" name="period" value="{{ period }}">
+      <label class="sr-only" for="outcome">Outcome</label>
+      <select id="outcome" name="outcome">
+        {% for opt, label in [('all','All outcomes'), ('successful','Successful'), ('failed','Failed')] %}
+        <option value="{{ opt }}"{% if outcome == opt %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="secondary">Apply</button>
+    </form>
+  </div>
+  {% if history %}
+  <div class="table-scroller" tabindex="0" role="region" aria-label="Login history">
+    <table>
+      <thead><tr><th scope="col">Timestamp</th><th scope="col">Demo account</th><th scope="col">Outcome</th></tr></thead>
+      <tbody>
+        {% for event in history %}
+        <tr>
+          <td><time datetime="{{ event.occurred_at.isoformat() }}">{{ event.occurred_at | display_time }}</time></td>
+          <td>{{ event.alias }}</td>
+          <td><span class="badge {{ 'success' if event.successful else 'failed' }}"><span aria-hidden="true">{{ '✓' if event.successful else '×' }}</span> {{ 'Successful' if event.successful else 'Failed' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">{{ 'No sign-in events in this time range.' if successful + failed == 0 else 'No events match the selected outcome.' }}</p>
+  {% endif %}
+  <div class="history-foot">
+    <p class="meta">{{ history_count }} matching events · {{ config.DISPLAY_ZONE }}</p>
+    {% if history %}
+    <nav class="pagination" aria-label="History pages">
+      {% if page > 1 %}<a aria-label="Previous page" href="{{ url_for('.dashboard', period=period, outcome=outcome, page=page-1) }}">{{ icon('previous') }}</a>{% endif %}
+      {% for number in range([1, page-1]|max, [pages, page+1]|min + 1) %}
+        {% if number == page %}<span aria-current="page" aria-label="Page {{ page }} of {{ pages }}">{{ page }}</span>
+        {% else %}<a aria-label="Page {{ number }}" href="{{ url_for('.dashboard', period=period, outcome=outcome, page=number) }}">{{ number }}</a>{% endif %}
+      {% endfor %}
+      {% if page < pages %}<a aria-label="Next page" href="{{ url_for('.dashboard', period=period, outcome=outcome, page=page+1) }}">{{ icon('next') }}</a>{% endif %}
+    </nav>
+    {% endif %}
+  </div>
+</section>
+<p class="meta updated">Last refreshed {{ updated | display_time }} · {{ config.DISPLAY_ZONE }}</p>
+{% endblock %}

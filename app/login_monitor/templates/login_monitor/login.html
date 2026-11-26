@@ -1,0 +1,27 @@
+{% extends "login_monitor/layout.html" %}
+{% block title %}Demo sign-in · TriSentra{% endblock %}
+{% block content %}
+<section class="panel login"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+  <h1>Demo sign-in</h1>
+  <p class="muted">Use your assigned demo account. Never enter a real password.</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if accounts %}
+  <form method="post" autocomplete="off">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label for="account">Demo account</label>
+    <select id="account" name="account" required>
+      <option value="">Choose an account</option>
+      {% for account in accounts %}
+      <option value="{{ account.id }}"{% if selected == account.id %} selected{% endif %}>{{ account.alias }}</option>
+      {% endfor %}
+    </select>
+    <label for="passphrase">Demo passphrase</label>
+    <div class="password-row">
+      <input id="passphrase" type="password" name="passphrase" maxlength="128" required autocomplete="off">
+      <button id="toggle-passphrase" class="secondary" type="button" hidden>Show</button>
+    </div>
+    <button>Sign in</button>
+  </form>
+  {% else %}<p>Ask the demo organizer to initialize the synthetic accounts.</p>{% endif %}
+</section>
+{% endblock %}

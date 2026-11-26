@@ -1,0 +1,56 @@
+{% from "icons.html" import icon %}
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TriSentra{% endblock %}</title>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  {% block assets %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="TriSentra home">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="sidebar-label brand-copy"><span>TriSentra</span><small>Cybersecurity learning application</small></span>
+      </a>
+      <button class="icon-button sidebar-toggle" type="button" aria-controls="main-nav" aria-label="Toggle sidebar" hidden>{{ icon('sidebar') }}</button>
+    </div>
+    <nav id="main-nav" aria-label="Main navigation">
+      <a href="{{ url_for('login_monitor.dashboard') }}#overview" title="Overview">{{ icon('home') }}<span class="sidebar-label">Overview</span></a>
+      {% for label, endpoint, glyph in [('Login Monitor', 'login_monitor.dashboard', 'lock'), ('Password Checker', 'password_checker.index', 'shield'), ('Awareness Quiz', 'awareness_quiz.index', 'quiz')] %}
+        {% if endpoint in current_endpoints %}
+          <a href="{{ url_for(endpoint) }}" title="{{ label }}"{% if request.blueprint == endpoint.split('.')[0] %} aria-current="page"{% endif %}>{{ icon(glyph) }}<span class="sidebar-label">{{ label }}</span></a>
+        {% else %}
+          <span class="unused" role="link" aria-disabled="true" aria-label="{{ label }} (unavailable)" title="{{ label }} · Unavailable">{{ icon(glyph) }}<span class="sidebar-label">{{ label }}</span></span>
+        {% endif %}
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">{{ icon('screen') }}<span class="sidebar-label">Demo environment</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="toolbar">
+      <div class="page-title">{% block page_title %}{% endblock %}</div>
+      <div class="toolbar-actions">
+        {% block controls %}{% endblock %}
+        <div class="theme-switch" role="group" aria-label="Color theme" hidden>
+          <button type="button" data-set-theme="light" aria-label="Light mode" title="Light mode">{{ icon('sun') }}</button>
+          <button type="button" data-set-theme="dark" aria-label="Dark mode" title="Dark mode">{{ icon('moon') }}</button>
+        </div>
+        {% if session.demo_account and csrf %}
+        <form action="{{ url_for('login_monitor.logout') }}" method="post">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <button class="secondary">Sign out</button>
+        </form>
+        {% endif %}
+      </div>
+    </header>
+    <main id="main" tabindex="-1" class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+</body>
+</html>

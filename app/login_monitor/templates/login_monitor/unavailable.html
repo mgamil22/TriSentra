@@ -1,0 +1,9 @@
+{% extends "login_monitor/layout.html" %}
+{% block title %}Login Monitor unavailable · TriSentra{% endblock %}
+{% block content %}
+<section class="panel login">
+  <h1>Login Monitor unavailable</h1>
+  <p class="muted">The database is temporarily unavailable. Try again shortly.</p>
+  <a class="button secondary" href="{{ url_for('index') }}">Try again</a>
+</section>
+{% endblock %}
