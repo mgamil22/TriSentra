@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Quiz Result · TriSentra{% endblock %}
+{% block page_title %}
+<h1>Quiz Result</h1>
+<p class="muted">Review your choices and the explanations.</p>
+{% endblock %}
+{% block assets %}
+<link rel="stylesheet" href="{{ url_for('static', filename='omnia/learning.css') }}">
+{% endblock %}
+{% block controls %}
+<a class="button secondary learning-toolbar-secondary" href="{{ url_for('awareness_quiz.history') }}">{{ icon('list') }} Quiz history</a>
+<a class="button" href="{{ url_for('awareness_quiz.index') }}">{{ icon('refresh') }} Take the quiz again</a>
+{% endblock %}
+{% block content %}
+{% set percentage = (100 * attempt.score / attempt.total)|round|int %}
+<div class="learning">
+<section class="panel learning-panel result-summary" aria-labelledby="result-heading">
+  <div class="score-ring" data-score="{{ attempt.score }}" aria-hidden="true">
+    <div><strong>{{ percentage }}%</strong><span>{{ attempt.score }} / {{ attempt.total }}</span></div>
+  </div>
+  <div>
+    <h2 id="result-heading">Score: {{ attempt.score }} out of {{ attempt.total }}</h2>
+    <p class="sr-only">{{ percentage }} percent</p>
+    <p class="muted">Use the answer review to see why each response matters.</p>
+    <div class="result-counts">
+      <span class="learning-badge is-correct">{{ icon('check') }} {{ attempt.score }} correct</span>
+      <span class="learning-badge is-incorrect">{{ icon('x') }} {{ attempt.total - attempt.score }} incorrect</span>
+    </div>
+  </div>
+</section>
+<section class="review-section" aria-labelledby="review-heading">
+  <h2 id="review-heading">Answer review</h2>
+  <ol class="review-list">
+    {% for answer in answers %}
+    <li class="panel learning-panel review-card {{ 'is-correct' if answer.is_correct else 'is-incorrect' }}">
+      <div class="review-meta"><span class="question-number">{{ loop.index }}</span>
+        <span class="learning-badge {{ 'is-correct' if answer.is_correct else 'is-incorrect' }}">
+          {{ icon('check' if answer.is_correct else 'x') }} {{ "Correct" if answer.is_correct else "Incorrect" }}
+        </span>
+      </div>
+      <h3>{{ answer.prompt }}</h3>
+      <p><strong>Your answer:</strong> {{ answer.selected_text }}</p>
+      {% if not answer.is_correct %}<p><strong>Correct answer:</strong> {{ answer.correct_text }}</p>{% endif %}
+      <div class="review-explanation"><strong>Why it matters</strong><p>{{ answer.explanation }}</p></div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+</div>
+{% endblock %}

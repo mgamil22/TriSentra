@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Security Awareness Quiz · TriSentra{% endblock %}
+{% block page_title %}
+<h1>Security Awareness Quiz</h1>
+<p class="muted">Practise five everyday security decisions.</p>
+{% endblock %}
+{% block assets %}
+<link rel="stylesheet" href="{{ url_for('static', filename='omnia/learning.css') }}">
+<script defer src="{{ url_for('static', filename='omnia/quiz-progress.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div class="learning">
+  {% if not signed_in %}
+  <section class="panel learning-panel learning-empty">
+    <div class="learning-icon">{{ icon('lock') }}</div>
+    <h2>Sign in to take the quiz</h2>
+    <p>Use a synthetic demo account. After signing in, select Awareness Quiz in the sidebar to return here.</p>
+    <a class="button" href="{{ url_for('login_monitor.login') }}">Demo sign-in {{ icon('next') }}</a>
+  </section>
+  {% else %}
+  <section class="panel learning-panel quiz-intro" aria-labelledby="quiz-heading">
+    <div class="learning-heading">
+      <div class="learning-icon">{{ icon('quiz') }}</div>
+      <div>
+        <h2 id="quiz-heading">Choose one answer per question</h2>
+        <p class="muted">Results are visible to anyone using the same demo account.</p>
+      </div>
+      <a class="button secondary" href="{{ url_for('awareness_quiz.history') }}">{{ icon('list') }} View my quiz history</a>
+    </div>
+    <div class="quiz-progress" id="quiz-progress" hidden>
+      <p id="quiz-progress-label" role="status"></p>
+      <progress id="quiz-progress-bar" value="0" max="{{ questions|length }}" aria-label="Questions answered"></progress>
+    </div>
+  </section>
+  {% if error %}<p class="learning-callout" role="alert"><strong>{{ error }}</strong></p>{% endif %}
+  <form id="awareness-quiz-form" class="quiz-form" method="post" action="{{ url_for('awareness_quiz.index') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    {% for question in questions %}
+    <fieldset class="panel quiz-question">
+      <legend><span class="question-number">{{ loop.index }}</span> {{ question.prompt }}</legend>
+      <div class="quiz-options">
+      {% for choice in question.choices %}
+        <label class="quiz-option">
+          <input type="radio" name="answer_{{ question.id }}" value="{{ choice.id }}" required
+                 {% if selected.get(question.id) == (choice.id|string) %}checked{% endif %}>
+          <span>{{ choice.text }}</span>
+        </label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="quiz-submit"><button type="submit">Submit answers {{ icon('next') }}</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
