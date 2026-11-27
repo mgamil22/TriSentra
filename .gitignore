@@ -14,3 +14,12 @@ venv/
 .env.*
 !.env.example
 instance/
+
+# Local browser testing and database exports
+.artifacts/
+node_modules/
+playwright-report/
+test-results/
+*.log
+*.har
+*.dump

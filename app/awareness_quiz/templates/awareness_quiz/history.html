@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Quiz History · TriSentra{% endblock %}
+{% block page_title %}
+<h1>Quiz History</h1>
+<p class="muted">Up to 20 recent attempts for this synthetic demo account.</p>
+{% endblock %}
+{% block assets %}
+<link rel="stylesheet" href="{{ url_for('static', filename='omnia/learning.css') }}">
+{% endblock %}
+{% block controls %}
+<a class="button" href="{{ url_for('awareness_quiz.index') }}">Take the quiz {{ icon('next') }}</a>
+{% endblock %}
+{% block content %}
+<div class="learning">
+{% set best = attempts|max(attribute='score') if attempts else none %}
+{% set latest = attempts[0] if attempts else none %}
+<dl class="history-stats" aria-label="Summary of listed attempts">
+  <div class="panel learning-panel"><dt>{{ icon('list') }} Attempts shown</dt><dd>{{ attempts|length }}</dd></div>
+  <div class="panel learning-panel"><dt>{{ icon('activity') }} Best shown</dt><dd>{{ best.score ~ ' / ' ~ best.total if best else '—' }}</dd></div>
+  <div class="panel learning-panel"><dt>{{ icon('check') }} Latest score</dt><dd>{{ latest.score ~ ' / ' ~ latest.total if latest else '—' }}</dd></div>
+</dl>
+<section class="panel learning-panel" aria-labelledby="history-heading">
+  <h2 id="history-heading">Recent attempts</h2>
+  {% if attempts %}
+  <table class="history-table">
+    <thead><tr><th scope="col">Completed</th><th scope="col">Score</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+    {% for attempt in attempts %}
+    <tr>
+      <td><time datetime="{{ attempt.created_at.isoformat() }}">{{ attempt.created_at | display_time }}</time></td>
+      <td><span class="learning-badge history-score">{{ attempt.score }}/{{ attempt.total }}</span></td>
+      <td><a class="button secondary" href="{{ url_for('awareness_quiz.result', attempt_id=attempt.id) }}">
+        View<span class="sr-only"> attempt {{ attempt.id }}</span> {{ icon('next') }}
+      </a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="learning-empty"><div class="learning-icon">{{ icon('list') }}</div>
+    <h3>No attempts yet</h3><p>Take the quiz to save your first result.</p>
+    <a class="button secondary" href="{{ url_for('awareness_quiz.index') }}">Start the quiz {{ icon('next') }}</a>
+  </div>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

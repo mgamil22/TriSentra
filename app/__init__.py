@@ -4,7 +4,8 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, redirect, url_for
 
-from . import login_monitor
+from . import login_monitor, password_checker
+from .awareness_quiz import routes as awareness_quiz_routes
 
 
 def create_app(config=None):
@@ -29,6 +30,8 @@ def create_app(config=None):
     )
 
     login_monitor.register(app)
+    password_checker.register(app)
+    app.register_blueprint(awareness_quiz_routes.blueprint)
 
     @app.context_processor
     def navigation():

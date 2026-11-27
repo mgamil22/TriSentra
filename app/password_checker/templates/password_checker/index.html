@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Password Strength Checker · TriSentra{% endblock %}
+{% block page_title %}
+<h1>Password Strength Checker</h1>
+<p class="muted">Evaluate a synthetic password and learn how to make it stronger.</p>
+{% endblock %}
+{% block assets %}
+<link rel="stylesheet" href="{{ url_for('static', filename='omnia/learning.css') }}">
+<script defer src="{{ url_for('password_checker.static', filename='checker.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div class="learning checker-shell">
+  <p id="checker-unavailable" class="panel learning-panel">The checker requires JavaScript.</p>
+  <div id="checker-controls" class="learning-checker" hidden>
+    <section class="panel learning-panel checker-workbench" aria-labelledby="checker-heading">
+      <div class="checker-heading">
+        <div class="learning-icon">{{ icon('shield') }}</div>
+        <div>
+          <h2 id="checker-heading">Enter an example password</h2>
+          <p class="muted">Use a synthetic example to see a strength assessment and feedback.</p>
+        </div>
+      </div>
+      <p id="checker-warning" class="learning-callout">{{ icon('warning') }} <strong>Use synthetic password examples only. Never enter a real password.</strong></p>
+    <label class="sr-only" for="checker-password">Example password</label>
+    <div class="checker-input-row">
+      <input id="checker-password" type="password" maxlength="128"
+             autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+             placeholder="Type a synthetic example" aria-describedby="checker-warning">
+      <button id="checker-reveal" class="icon-button" type="button" aria-controls="checker-password" aria-pressed="false" aria-label="Show password" title="Show password"><span class="checker-eye" aria-hidden="true"></span></button>
+    </div>
+    <div class="checker-checks">
+      <h3>Password analysis</h3>
+      <ul>
+        <li>{{ icon('activity') }}<span>Length <small>At least 16 characters is recommended.</small></span><strong data-check="length">Waiting</strong></li>
+        <li>{{ icon('shield') }}<span>Common password patterns <small>Checks built-in examples such as password and admin.</small></span><strong data-check="common">Waiting</strong></li>
+        <li>{{ icon('list') }}<span>Predictable sequences <small>Checks known runs such as 123456 and qwerty.</small></span><strong data-check="sequence">Waiting</strong></li>
+        <li>{{ icon('refresh') }}<span>Repeated patterns <small>Checks repeated blocks of up to four characters.</small></span><strong data-check="repeat">Waiting</strong></li>
+      </ul>
+    </div>
+    <button id="checker-clear" class="checker-clear" type="button">{{ icon('refresh') }} Clear password</button>
+    </section>
+    <div class="checker-assessment">
+    <section class="panel learning-panel checker-reading" id="checker-reading" data-level="0" aria-labelledby="checker-reading-heading">
+      <h2 id="checker-reading-heading" class="sr-only">Strength assessment</h2>
+      <div role="status" aria-atomic="true">
+        <div class="checker-dial">
+          <div class="checker-arc" aria-hidden="true"></div>
+          <span class="checker-dial-icon">{{ icon('shield') }}</span>
+          <strong id="checker-strength"><span class="sr-only">Strength: </span><span id="checker-level-label">Waiting for an example</span></strong>
+        </div>
+        <div class="checker-scale" aria-hidden="true"><span>Weak</span><span>Fair</span><span>Strong</span></div>
+        <div class="checker-next">
+          <h3>{{ icon('sun') }} Security recommendation</h3>
+          <p id="checker-feedback">Enter a synthetic example to see which checks it meets.</p>
+        </div>
+      </div>
+    </section>
+    <aside class="panel learning-panel checker-tips" aria-labelledby="checker-tips-heading">
+      <h2 id="checker-tips-heading">{{ icon('check') }} Tips for stronger passwords</h2>
+      <ul>
+        <li>{{ icon('lock') }} Use at least 16 characters.</li>
+        <li>{{ icon('refresh') }} Combine unrelated words or use a password manager's generator.</li>
+        <li>{{ icon('list') }} Use a different password for each account.</li>
+      </ul>
+    </aside>
+    </div>
+  </div>
+  <footer class="checker-privacy">
+    <p>{{ icon('lock') }} <span><strong>Educational estimate · Client-side analysis.</strong> Use synthetic examples only. Never enter a real password.</span></p>
+    <p>This rule-based check cannot detect all weak passwords, breaches, or password reuse.</p>
+  </footer>
+</div>
+{% endblock %}
