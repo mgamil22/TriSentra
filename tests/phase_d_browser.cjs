@@ -111,6 +111,7 @@ async function run() {
     await capture("application-dashboard.png");
     await page.getByRole("link", { name: "Awareness Quiz" }).click();
     const questions = page.locator("fieldset");
+    await questions.first().waitFor();
     assert.equal(await questions.count(), 5);
     await capture("quiz.png");
     for (const [index, choice] of [1, 2, 0, 3, 1].entries()) {
@@ -126,6 +127,19 @@ async function run() {
     await page.getByRole("heading", { name: "Recent attempts" }).waitFor();
     await capture("quiz-history.png");
     console.log("PASS: Browser quiz submission, 303 result, score and history.");
+
+    await page.getByRole("link", { name: "Password Checker" }).click();
+    await page.waitForURL(base + "/password-checker/");
+    const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+    await signOut.waitFor();
+    await signOut.click();
+    await page.waitForURL(base + "/login-monitor/login");
+    await page.goto(base + "/login-monitor/");
+    await page.waitForURL(base + "/login-monitor/login");
+    await page.getByRole("link", { name: "Password Checker" }).click();
+    await page.waitForURL(base + "/password-checker/");
+    assert.equal(await signOut.count(), 0);
+    console.log("PASS: Checker sign-out clears the session and protects the dashboard.");
   } finally {
     await browser.close();
   }
