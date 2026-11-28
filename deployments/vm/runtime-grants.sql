@@ -1,0 +1,13 @@
+BEGIN;
+REVOKE CONNECT, TEMPORARY ON DATABASE trisentra FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT CONNECT ON DATABASE trisentra TO trisentra_runtime;
+GRANT USAGE ON SCHEMA public TO trisentra_runtime;
+GRANT SELECT ON demo_accounts, login_events, login_alerts TO trisentra_runtime;
+GRANT INSERT ON login_events, login_alerts TO trisentra_runtime;
+GRANT UPDATE (alias) ON demo_accounts TO trisentra_runtime;
+GRANT SELECT ON quiz_questions, quiz_choices, quiz_attempts, quiz_attempt_answers TO trisentra_runtime;
+GRANT INSERT (account_id, score, total) ON quiz_attempts TO trisentra_runtime;
+GRANT INSERT (attempt_id, question_id, choice_id) ON quiz_attempt_answers TO trisentra_runtime;
+GRANT USAGE ON SEQUENCE login_events_id_seq, quiz_attempts_id_seq TO trisentra_runtime;
+COMMIT;

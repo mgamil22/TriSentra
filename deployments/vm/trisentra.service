@@ -1,0 +1,18 @@
+[Unit]
+Description=TriSentra Flask application
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=trisentra
+Group=trisentra
+WorkingDirectory=/opt/trisentra
+EnvironmentFile=/etc/trisentra/app.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/trisentra/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 'app:create_app()'
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
