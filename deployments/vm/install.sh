@@ -53,7 +53,7 @@ runuser -u postgres -- env DATABASE_URL=postgresql:///trisentra SECRET_KEY="$SEC
 runuser -u postgres -- psql -X -d trisentra -v ON_ERROR_STOP=1 \
     -f /opt/trisentra/database/awareness_quiz.sql \
     -f /opt/trisentra/database/awareness_quiz_seed.sql \
-    < "$vm_dir/runtime-grants.sql"
+    -f - < "$vm_dir/runtime-grants.sql"
 
 install -m 0644 "$vm_dir/trisentra.service" /etc/systemd/system/trisentra.service
 install -m 0644 "$vm_dir/nginx.conf" /etc/nginx/sites-available/trisentra
