@@ -1,0 +1,28 @@
+services:
+  app:
+    image: trisentra-app:stage2
+    environment:
+      DATABASE_URL: "postgresql://trisentra_runtime:${TRISENTRA_RUNTIME_PASSWORD:?Set runtime password}@db:5432/trisentra"
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      TRISENTRA_SECURE_COOKIES: "0"
+    ports:
+      - "127.0.0.1:8081:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: trisentra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "trisentra"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
