@@ -4,7 +4,9 @@
 
 **Review:** Confirm the design and network path with the teaching assistant in Week 11. Stage 4 is due in Week 12.
 
-**Status:** Proposed. Deployment, verification, and measurements are pending.
+**Status:** Implemented and verified in the local VMware lab on 2 December 2026.
+
+See the [setup guide](SETUP.md) and [Stage 4 report](../../docs/evidence/hybrid/TriSentra_Stage_4_Report.pdf). The sections below preserve the original plan and measurement template.
 
 ## 1. Architecture
 

@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hybrid-db-check
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: check
+          image: trisentra-app:stage2
+          imagePullPolicy: Never
+          envFrom:
+            - secretRef:
+                name: trisentra-hybrid-settings
+          command:
+            - python
+            - -c
+            - |
+              import os
+              import psycopg
+
+              with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=5) as db:
+                  name, role, tls, version = db.execute(
+                      "SELECT current_database(), current_user, ssl, version "
+                      "FROM pg_stat_ssl WHERE pid = pg_backend_pid()"
+                  ).fetchone()
+                  print(f"Database: {name} | Role: {role} | TLS: {tls} | Version: {version}")
+                  if not tls:
+                      raise SystemExit("TLS is not active")
+          volumeMounts:
+            - name: db-ca
+              mountPath: /etc/trisentra/db-ca
+              readOnly: true
+      volumes:
+        - name: db-ca
+          configMap:
+            name: hybrid-db-ca
