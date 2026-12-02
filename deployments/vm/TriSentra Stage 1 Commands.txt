@@ -1,0 +1,276 @@
+TriSentra Stage 1 — VMware Ubuntu command reference
+Based on the deployment and tests run on 2 December 2026
+
+Run these commands inside the Ubuntu VM unless a step says Windows.
+Run one section at a time. The setup sections are for a fresh VM and
+include account and database creation. The existing VM is already set up.
+Use only synthetic demo passphrases. Keep passphrases and keys private.
+
+01. Check the VM and prepare the app
+-----------------------------------
+
+lsb_release -ds
+getent ahostsv4 github.com
+git --version
+
+Download the ZIP for TriSentra's main branch in the Ubuntu browser and
+save it under Downloads.
+
+cd ~/Downloads
+unzip TriSentra-main.zip
+ls TriSentra-main
+
+sudo apt update
+sudo apt install nginx postgresql python3-venv curl
+
+02. Create the database and setup role
+--------------------------------------
+
+sudo -u postgres createdb trisentra
+sudo -u postgres psql -d trisentra -c 'SELECT current_database();'
+sudo -u postgres createuser malak
+sudo -u postgres psql -d trisentra -c 'ALTER DATABASE trisentra OWNER TO malak;'
+psql -d trisentra -c 'SELECT current_user, current_database();'
+
+Here malak is the Ubuntu username. PostgreSQL uses the matching role
+for local setup over its Unix socket.
+
+03. Install dependencies and initialize synthetic data
+------------------------------------------------------
+
+cd ~/Downloads/TriSentra-main
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+
+export DATABASE_URL='postgresql:///trisentra'
+export SECRET_KEY="$(.venv/bin/python -c 'import secrets; print(secrets.token_hex(32))')"
+
+Paste the next command as one line. Type a new synthetic passphrase
+of 12 to 128 characters at the hidden prompt.
+
+read -rsp 'Demo passphrase: ' demo_pass && echo && TRISENTRA_DEMO_PASSPHRASE="$demo_pass" .venv/bin/python -m flask --app app init-login-monitor; unset demo_pass
+
+psql -d trisentra -v ON_ERROR_STOP=1 -f database/awareness_quiz.sql -f database/awareness_quiz_seed.sql
+psql -d trisentra -c 'SELECT (SELECT count(*) FROM quiz_questions) AS questions, (SELECT count(*) FROM quiz_choices) AS choices;'
+
+The seed check showed five questions and twenty choices.
+
+04. Run the first preview and connect Nginx
+------------------------------------------
+
+In the terminal with the exported variables from Section 03:
+
+.venv/bin/python -m pip install 'gunicorn>=23,<24'
+TRISENTRA_SECURE_COOKIES=0 .venv/bin/gunicorn --bind 127.0.0.1:8000 'app:create_app()'
+
+Check http://127.0.0.1:8000/login-monitor/login inside Ubuntu.
+Leave Gunicorn running and open a second Ubuntu terminal for Nginx.
+
+sudo tee /etc/nginx/conf.d/trisentra.conf >/dev/null <<'EOF'
+server {
+    listen 8080;
+    server_name _;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+EOF
+
+sudo nginx -t && sudo systemctl reload nginx
+hostname -I
+
+Check port 8080 inside Ubuntu first. In a Windows browser, use the VM's
+IPv4 address and port 8080 with the path /login-monitor/login. The VM
+address during this test was 192.168.52.128. Check the current address
+with hostname -I if the VM moves or restarts.
+
+To test a manual app restart, stop the preview with Ctrl+C in its
+terminal and repeat the Gunicorn command above. Refresh Quiz History
+and check for the same saved attempt.
+
+05. Set up the restricted runtime account
+-----------------------------------------
+
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin trisentra_runtime
+
+sudo -u postgres psql -d trisentra -v ON_ERROR_STOP=1 <<'SQL'
+CREATE ROLE trisentra_runtime LOGIN;
+GRANT CONNECT ON DATABASE trisentra TO trisentra_runtime;
+GRANT USAGE ON SCHEMA public TO trisentra_runtime;
+GRANT SELECT ON demo_accounts, login_events, login_alerts TO trisentra_runtime;
+GRANT INSERT ON login_events, login_alerts TO trisentra_runtime;
+GRANT UPDATE (alias) ON demo_accounts TO trisentra_runtime;
+GRANT SELECT ON quiz_questions, quiz_choices, quiz_attempts, quiz_attempt_answers TO trisentra_runtime;
+GRANT INSERT (account_id, score, total) ON quiz_attempts TO trisentra_runtime;
+GRANT INSERT (attempt_id, question_id, choice_id) ON quiz_attempt_answers TO trisentra_runtime;
+GRANT USAGE ON SEQUENCE login_events_id_seq, quiz_attempts_id_seq TO trisentra_runtime;
+SQL
+
+sudo -u trisentra_runtime psql -d trisentra -c 'SELECT current_user, count(*) AS questions FROM quiz_questions;'
+
+06. Install and start the system service
+----------------------------------------
+
+cd ~/Downloads/TriSentra-main &&
+sudo install -d -m 0755 /opt/trisentra &&
+sudo cp -r app requirements.txt /opt/trisentra/ &&
+sudo python3 -m venv /opt/trisentra/.venv &&
+sudo /opt/trisentra/.venv/bin/python -m pip install -r /opt/trisentra/requirements.txt 'gunicorn>=23,<24' &&
+/opt/trisentra/.venv/bin/gunicorn --version
+
+sudo install -d -m 0700 /etc/trisentra
+sudo sh -c 'umask 077; if [ ! -f /etc/trisentra/app.env ]; then
+  key=$(openssl rand -hex 32) || exit 1
+  printf "DATABASE_URL=postgresql:///trisentra\nSECRET_KEY=%s\nTRISENTRA_SECURE_COOKIES=0\n" "$key" > /etc/trisentra/app.env
+fi'
+
+sudo tee /etc/systemd/system/trisentra.service >/dev/null <<'EOF'
+[Unit]
+Description=TriSentra web application
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=trisentra_runtime
+WorkingDirectory=/opt/trisentra
+EnvironmentFile=/etc/trisentra/app.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/trisentra/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 'app:create_app()'
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemd-analyze verify /etc/systemd/system/trisentra.service
+
+Stop the original manual Gunicorn process with Ctrl+C in its terminal
+before enabling the service. Both use port 8000.
+
+sudo systemctl daemon-reload &&
+sudo systemctl enable --now trisentra &&
+systemctl is-active trisentra &&
+curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:8080/login-monitor/login
+
+If the first check shows HTTP 502, retry the curl command once Gunicorn
+is listening. Use the service log if HTTP 502 persists.
+
+sudo journalctl -u trisentra -n 25 --no-pager
+
+The managed service has its own signing key. Open a fresh sign-in page
+and sign in again after switching from the manual preview.
+
+07. Collect the five Stage 1 measurements
+-----------------------------------------
+
+A. Startup time with Nginx and PostgreSQL already running
+
+sudo -v
+sudo systemctl stop trisentra
+time (
+  sudo -n systemctl start trisentra &&
+  curl --fail --silent --retry 15 --retry-delay 1 --max-time 2 \
+    --output /dev/null http://127.0.0.1:8080/login-monitor/login &&
+  echo "TriSentra is ready"
+)
+
+B. Ubuntu disk usage
+
+df -h /
+sudo du -sh /opt/trisentra /var/lib/postgresql
+
+C. Idle memory after 60 seconds without browser activity
+
+sleep 60
+free -m
+systemctl show -p Id -p MemoryCurrent \
+  trisentra.service nginx.service postgresql@18-main.service
+
+D. App stop and recovery
+
+sudo systemctl stop trisentra
+curl -sS -o /dev/null -w 'While app is stopped: HTTP %{http_code}\n' \
+  http://127.0.0.1:8080/login-monitor/login
+systemctl is-active postgresql@18-main.service
+sudo systemctl start trisentra
+
+Verify both previously saved quiz attempts from the Windows browser
+after TriSentra comes back.
+
+E. Effort to run four copies
+
+Leave the baseline service running. Start three additional temporary
+units and test all four directly. Nginx still serves the baseline.
+
+sudo -v
+time (
+  for port in 8001 8002 8003; do
+    sudo -n systemd-run --unit="trisentra-copy-$port" \
+      --property=User=trisentra_runtime \
+      --property=WorkingDirectory=/opt/trisentra \
+      --property=EnvironmentFile=/etc/trisentra/app.env \
+      /opt/trisentra/.venv/bin/gunicorn \
+      --bind "127.0.0.1:$port" 'app:create_app()' || exit 1
+  done
+
+  for port in 8000 8001 8002 8003; do
+    curl --fail --silent --show-error --retry 5 --retry-all-errors \
+      --retry-delay 1 --max-time 2 --output /dev/null \
+      "http://127.0.0.1:$port/login-monitor/login" || exit 1
+    echo "Port $port: sign-in page responded"
+  done
+)
+
+Return to one copy after recording the measurement.
+
+sudo systemctl stop trisentra-copy-8001.service \
+  trisentra-copy-8002.service trisentra-copy-8003.service
+curl -sS -o /dev/null -w 'Main site: HTTP %{http_code}\n' \
+  http://127.0.0.1:8080/login-monitor/login
+
+08. Record VM specifications
+----------------------------
+
+lsb_release -ds
+printf 'Virtual CPUs: '; nproc
+free -m
+lsblk -o NAME,SIZE,TYPE
+
+09. Troubleshooting used during the deployment
+----------------------------------------------
+
+If apt reports that unattended-upgr holds the package lock, let the
+automatic update finish and the waiting command continue.
+
+If the demo passphrase is forgotten, the following resets both seeded
+demo accounts. Existing quiz attempts and login history are preserved.
+Run it from ~/Downloads/TriSentra-main as the setup user.
+
+(
+  read -rsp 'New demo passphrase: ' demo_pass
+  echo
+  read -rsp 'Type it again: ' demo_confirm
+  echo
+
+  if [[ "$demo_pass" != "$demo_confirm" ]]; then
+    echo 'The two entries did not match. Nothing was changed.'
+  elif (( ${#demo_pass} < 12 || ${#demo_pass} > 128 )); then
+    echo 'Use 12 to 128 characters. Nothing was changed.'
+  else
+    DATABASE_URL='postgresql:///trisentra' \
+      SECRET_KEY="$(.venv/bin/python -c 'import secrets; print(secrets.token_hex(32))')" \
+      TRISENTRA_DEMO_PASSPHRASE="$demo_pass" \
+      .venv/bin/python -m flask --app app init-login-monitor
+  fi
+)
+
+To check whether a typed demo passphrase matches the stored hash,
+run this single line from the same project folder. It prints only
+MATCH or NO MATCH.
+
+read -rsp 'Demo passphrase to check: ' demo_pass && echo && DEMO_CHECK="$demo_pass" .venv/bin/python -c 'import os, psycopg; from werkzeug.security import check_password_hash; db = psycopg.connect("postgresql:///trisentra"); row = db.execute("SELECT passphrase_hash FROM demo_accounts WHERE alias = %s", ("demo-analyst",)).fetchone(); print("MATCH" if row and check_password_hash(row[0], os.environ["DEMO_CHECK"]) else "NO MATCH")'; unset demo_pass
+
+See TriSentra Stage 1 Report.txt for the measured results and screenshot index.
