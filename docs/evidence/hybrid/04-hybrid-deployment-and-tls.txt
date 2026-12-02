@@ -1,0 +1,5 @@
+Hybrid deployment and database check — terminal output supplied by Malak
+
+deployment.apps/trisentra-hybrid   2/2   2   2
+service/trisentra-hybrid   NodePort   10.96.203.99   <none>   8000:30084/TCP
+Database: trisentra | Role: trisentra_hybrid | TLS: True | Version: TLSv1.3
