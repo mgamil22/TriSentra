@@ -1,0 +1,39 @@
+TriSentra — Team Contribution Table
+CET322 Introduction to Cloud Computing
+
+The team agreed to the final-demo assignments below. The contribution notes
+reflect the work documented so far.
+
+MALAK — Team lead
+Completed: Led the project, developed and tested the Login Monitor with
+Codex assistance, ran and measured the final VM, Docker, Kubernetes, and
+Hybrid deployments, and prepared the final report and GitHub handoff.
+Agreed demo role: Lead the live Hybrid demonstration, scale the app, and
+show that a saved record remains after an application Pod is replaced.
+
+OMNIA — Application modules
+Completed: Developed the Password Checker and Awareness Quiz, including
+quiz database setup, tests, and handoff documentation.
+Agreed demo role: Demonstrate the Password Checker and Awareness Quiz and
+explain what the quiz stores in PostgreSQL.
+
+HAGAR — Ubuntu VM setup
+Completed: Drafted and pushed the Ubuntu VM setup files to hagar/vm.
+Malak ran and documented the final VMware deployment.
+Agreed demo role: Explain the Ubuntu VM architecture and the roles of
+Nginx, Gunicorn, and PostgreSQL.
+
+WEDYAN — Deployment comparison
+Original assignment: Docker deployment and comparison. Malak ran and
+measured the final Docker deployment and compiled the comparison.
+Agreed demo role: Present the four-stage comparison and explain what was
+measured, including differences in test conditions.
+
+DOAA — Kubernetes and demo coordination
+Original assignment: Kubernetes deployment and demonstration coordination.
+Malak ran and measured the final Kubernetes deployment.
+Agreed demo role: Explain how Kubernetes replaces an app Pod and coordinate
+the roughly three-minute backup video covering all four deployments.
+
+Update the completed contributions after the presentation and video work.
+Record additional completed contributions once confirmed by the team.
