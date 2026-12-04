@@ -2,6 +2,8 @@
 
 TriSentra is a CET322 educational Flask and PostgreSQL project. The Login Monitor uses synthetic accounts and controlled events.
 
+![TriSentra Login Monitor dashboard in Midnight Gold dark mode](docs/login_monitor/screenshots/dashboard-dark.png)
+
 - [Login Monitor setup, test results, and integration handoff](docs/login_monitor/README.md)
 - [Team scope and deployment milestones](PROJECT_PLAN.md)
 - [Integrated application quickstart and Omnia handoff](docs/omnia/README.md)
