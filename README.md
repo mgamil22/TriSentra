@@ -10,6 +10,8 @@ TriSentra is a CET322 educational Flask and PostgreSQL project. The Login Monito
 
 ## Deployment guides and reports
 
+[View the four-stage deployment architecture diagram](docs/deployment-architecture.md).
+
 | Stage | Setup | Test report | Evidence |
 |---|---|---|---|
 | 1. Ubuntu VM | [VMware setup commands](deployments/vm/TriSentra%20Stage%201%20Commands.txt) | [Stage 1 report](docs/evidence/vm/TriSentra_Stage_1_Report.pdf) | [VM screenshots](docs/evidence/vm/) |
